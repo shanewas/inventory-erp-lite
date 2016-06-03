@@ -59,8 +59,23 @@ class DashboardFrame(tk.Frame):
 
     def build_ui(self):
         tk.Label(self, text="Dashboard", font=("Arial", 16, "bold")).pack(pady=20)
+
         self.stats_frame = tk.Frame(self)
         self.stats_frame.pack(pady=10)
+
+        # Low stock alert section
+        tk.Label(self, text="Low Stock Alerts", font=("Arial", 12, "bold"),
+                 fg="#e74c3c").pack(pady=(20, 5))
+
+        columns = ("Item", "Category", "Current Qty", "Threshold")
+        self.alert_tree = ttk.Treeview(self, columns=columns, show="headings", height=6)
+        for col in columns:
+            self.alert_tree.heading(col, text=col)
+            self.alert_tree.column(col, width=150)
+        self.alert_tree.pack(padx=10, fill=tk.X)
+
+        tk.Button(self, text="Refresh Dashboard", command=self.refresh).pack(pady=10)
+
         self.refresh()
 
     def refresh(self):
@@ -70,15 +85,20 @@ class DashboardFrame(tk.Frame):
 
         conn = get_connection()
         total_items = conn.execute("SELECT COUNT(*) FROM items").fetchone()[0]
-        low_stock = conn.execute(
+        low_stock_count = conn.execute(
             "SELECT COUNT(*) FROM items WHERE quantity <= low_stock_threshold"
         ).fetchone()[0]
         total_invoices = conn.execute("SELECT COUNT(*) FROM invoices").fetchone()[0]
+
+        low_stock_items = conn.execute(
+            "SELECT name, category, quantity, low_stock_threshold FROM items WHERE quantity <= low_stock_threshold"
+        ).fetchall()
         conn.close()
 
+        # Stat cards
         stats = [
             ("Total Items", total_items, "#3498db"),
-            ("Low Stock Alerts", low_stock, "#e74c3c"),
+            ("Low Stock Alerts", low_stock_count, "#e74c3c"),
             ("Total Invoices", total_invoices, "#2ecc71"),
         ]
 
@@ -91,8 +111,15 @@ class DashboardFrame(tk.Frame):
             tk.Label(card, text=label, bg=color, fg="white",
                      font=("Arial", 10)).pack(pady=5)
 
-        tk.Button(self.stats_frame, text="Refresh", command=self.refresh).pack(pady=20)
+        # Populate alert table
+        for row in self.alert_tree.get_children():
+            self.alert_tree.delete(row)
 
+        if low_stock_items:
+            for item in low_stock_items:
+                self.alert_tree.insert("", tk.END, values=tuple(item))
+        else:
+            self.alert_tree.insert("", tk.END, values=("All items sufficiently stocked", "", "", ""))
 
 class ReportsFrame(tk.Frame):
     def __init__(self, parent):
