@@ -129,29 +129,74 @@ class ReportsFrame(tk.Frame):
     def build_ui(self):
         tk.Label(self, text="Sales Report", font=("Arial", 16, "bold")).pack(pady=10)
 
+        # Date filter row
+        filter_frame = tk.Frame(self)
+        filter_frame.pack(fill=tk.X, padx=10, pady=5)
+
+        tk.Label(filter_frame, text="Filter by customer:").pack(side=tk.LEFT)
+        self.filter_entry = tk.Entry(filter_frame, width=20)
+        self.filter_entry.pack(side=tk.LEFT, padx=5)
+        tk.Button(filter_frame, text="Search", command=self.load_report).pack(side=tk.LEFT)
+        tk.Button(filter_frame, text="Show All", command=self.load_all).pack(side=tk.LEFT, padx=5)
+
+        # Invoice table
         columns = ("Invoice ID", "Customer", "Total", "Date")
-        self.tree = ttk.Treeview(self, columns=columns, show="headings", height=15)
+        self.tree = ttk.Treeview(self, columns=columns, show="headings", height=12)
         for col in columns:
             self.tree.heading(col, text=col)
             self.tree.column(col, width=160)
         self.tree.pack(padx=10, pady=5, fill=tk.BOTH, expand=True)
 
-        tk.Button(self, text="Load Report", command=self.load_report).pack(pady=5)
+        # Summary bar
+        summary_frame = tk.Frame(self, bg="#2c3e50")
+        summary_frame.pack(fill=tk.X, padx=10, pady=5)
+
+        tk.Label(summary_frame, text="Total Revenue:", bg="#2c3e50", fg="white",
+                 font=("Arial", 11, "bold")).pack(side=tk.LEFT, padx=10, pady=8)
+        self.revenue_label = tk.Label(summary_frame, text="0.00", bg="#2c3e50",
+                                       fg="#2ecc71", font=("Arial", 11, "bold"))
+        self.revenue_label.pack(side=tk.LEFT)
+
+        tk.Label(summary_frame, text="Invoices:", bg="#2c3e50", fg="white",
+                 font=("Arial", 11)).pack(side=tk.LEFT, padx=(20, 5), pady=8)
+        self.count_label = tk.Label(summary_frame, text="0", bg="#2c3e50",
+                                     fg="white", font=("Arial", 11))
+        self.count_label.pack(side=tk.LEFT)
+
+        self.load_all()
+
+    def load_all(self):
+        self.filter_entry.delete(0, tk.END)
+        self._fetch_and_display("")
 
     def load_report(self):
+        keyword = self.filter_entry.get().strip()
+        self._fetch_and_display(keyword)
+
+    def _fetch_and_display(self, keyword):
         from database import get_connection
         for row in self.tree.get_children():
             self.tree.delete(row)
 
         conn = get_connection()
-        rows = conn.execute(
-            "SELECT id, customer_name, total, created_at FROM invoices ORDER BY created_at DESC"
-        ).fetchall()
+        if keyword:
+            rows = conn.execute(
+                "SELECT id, customer_name, total, created_at FROM invoices WHERE customer_name LIKE ? ORDER BY created_at DESC",
+                (f"%{keyword}%",)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT id, customer_name, total, created_at FROM invoices ORDER BY created_at DESC"
+            ).fetchall()
         conn.close()
 
+        total_revenue = 0.0
         for row in rows:
             self.tree.insert("", tk.END, values=tuple(row))
+            total_revenue += row["total"]
 
+        self.revenue_label.config(text=f"{total_revenue:.2f}")
+        self.count_label.config(text=str(len(rows)))
 
 if __name__ == "__main__":
     app = App()
