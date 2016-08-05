@@ -1,8 +1,8 @@
 # inventory-erp-lite
 
-A lightweight inventory and invoicing desktop app built during my startup days at NeonSofts (2015?2016).
+A lightweight inventory and invoicing desktop app built during my startup days at NeonSofts (2015–2016).
 
-Built with Python and SQLite ? no external dependencies required beyond the standard library.
+Built with Python and SQLite — no external dependencies required beyond the standard library.
 
 ## What it does
 
@@ -34,6 +34,6 @@ No pip installs needed. Everything uses Python's standard library.
 
 ## Notes
 
-This was built as an internal tool for a small startup. It handles the basics ?
+This was built as an internal tool for a small startup. It handles the basics —
 inventory tracking, invoice generation, and simple reporting. Nothing fancy,
 but it got the job done.
