@@ -42,7 +42,7 @@ class InventoryFrame(tk.Frame):
     def open_add_dialog(self):
         dialog = tk.Toplevel(self)
         dialog.title("Add Item")
-        dialog.geometry("300x250")
+        dialog.geometry("300x320")
 
         fields = ["Name", "Category", "Quantity", "Unit Price", "Low Stock Threshold"]
         entries = {}
